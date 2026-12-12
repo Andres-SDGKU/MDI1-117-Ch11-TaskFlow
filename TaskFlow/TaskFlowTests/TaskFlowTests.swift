@@ -79,4 +79,81 @@ final class TaskFlowTests: XCTestCase {
         // Assert
         XCTAssertEqual(viewModel.tasks.map(\.title), ["Task A", "Task B", "Task C"])
     }
+    
+    // MARK: Class #2 -- TDD
+    
+    /// Live demo - Default priority
+    func test_addTask_defaultPriorityIsMedium() {
+        viewModel.addTask(title: "Task A")
+        XCTAssertEqual(viewModel.tasks[0].priority, .medium)
+    }
+    
+    /// Exercise #1 - Priority on creation
+    func test_addTask_withHighPriority_storesPriority() {
+        viewModel.addTask(title: "Task A", priority: .high)
+        XCTAssertEqual(viewModel.tasks[0].priority, .high)
+    }
+    
+    /// Exercise #2 - Filtering by priority
+    func test_tasks_forPriority_returnsOnlyMatchingTasks() {
+        viewModel.addTask(title: "Task low", priority: .low)
+        viewModel.addTask(title: "Task high", priority: .high)
+        viewModel.addTask(title: "Task high", priority: .high)
+        
+        XCTAssertEqual(viewModel.tasks(for: .high).count, 2)
+        XCTAssert(viewModel.tasks(for: .high).allSatisfy { $0.priority == .high})
+    }
+    
+    /// Exercise #3 - Sorting by priority
+    func test_taskSortedByPriority_returnsHighFirst() {
+        viewModel.addTask(title: "Task A", priority: .low)
+        viewModel.addTask(title: "Task B", priority: .medium)
+        viewModel.addTask(title: "Task C", priority: .high)
+        
+        let sorted = viewModel.tasksSortedByPriority
+        
+        XCTAssertEqual(sorted[0].priority, .high)
+        XCTAssertEqual(sorted[1].priority, .medium)
+        XCTAssertEqual(sorted[2].priority, .low)
+    }
+    
+    /// Exercise #4 - Favorite by default
+    func test_addTask_defaultFavoriteFalse() {
+        viewModel.addTask(title: "Task A", priority: .medium)
+        XCTAssertFalse(viewModel.tasks[0].isFavorite)
+    }
+    
+    /// Exercise #5 - Marking a favorite
+    func test_toggleFavorite_setsIsFavoriteTrue() {
+        viewModel.addTask(title: "Task A", priority: .medium)
+        let id = viewModel.tasks[0].id
+        
+        viewModel.toggleFavorite(id: id)
+        
+        XCTAssertTrue(viewModel.tasks[0].isFavorite)
+    }
+    
+    /// Exercise #6 - A test that passes immediately
+    func test_toggleFavorite_setsIsFavoriteFalse() {
+        viewModel.addTask(title: "Task A", priority: .medium)
+        let id = viewModel.tasks[0].id
+        
+        viewModel.toggleFavorite(id: id)
+        viewModel.toggleFavorite(id: id)
+        
+        XCTAssertFalse(viewModel.tasks[0].isFavorite)
+    }
+    
+    /// Exercise #7 - Listing favorites
+    func test_favoriteTasks_returnsOnlyFavorites() {
+        viewModel.addTask(title: "Task A", priority: .medium)
+        viewModel.addTask(title: "Task B", priority: .medium)
+        let starredId = viewModel.tasks[1].id
+        
+        viewModel.toggleFavorite(id: starredId)
+        
+        XCTAssertEqual(viewModel.favoriteTasks.count, 1)
+        XCTAssertEqual(viewModel.favoriteTasks.first?.title, "Task B")
+    }
+    
 }
