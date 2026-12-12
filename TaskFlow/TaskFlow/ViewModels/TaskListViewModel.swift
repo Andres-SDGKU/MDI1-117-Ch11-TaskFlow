@@ -10,6 +10,24 @@ import Combine
 
 class TaskListViewModel: ObservableObject {
     @Published var tasks: [TaskItem] = []
+    private let service: TaskServiceProtocol
+    
+    init(service: TaskServiceProtocol = TaskService()) {
+        self.service = service
+    }
+    
+    // MARK: Class #3 - Stubs Mocks DI
+    func loadTasks() {
+        tasks = service.fetchTasks()
+    }
+    
+    /// Delete task function
+    func removeTask(at index: Int) {
+        guard tasks.indices.contains(index) else { return }
+        let removedId = tasks[index].id
+        tasks.remove(at: index)
+        service.delete(id: removedId)
+    }
     
     // MARK: Class #1 Functions
     /// Add task function
@@ -17,12 +35,6 @@ class TaskListViewModel: ObservableObject {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         tasks.append(TaskItem(title: trimmed, priority: priority))
-    }
-    
-    /// Delete task function
-    func removeTask(at index: Int) {
-        guard tasks.indices.contains(index) else { return }
-        tasks.remove(at: index)
     }
     
     /// Toggle completion function

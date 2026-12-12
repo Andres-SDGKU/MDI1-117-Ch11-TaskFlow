@@ -156,4 +156,38 @@ final class TaskFlowTests: XCTestCase {
         XCTAssertEqual(viewModel.favoriteTasks.first?.title, "Task B")
     }
     
+    // MARK: Class #3 - Mocks Stubs DI
+    
+    /// Test - Live Demo Stub
+    func test_loadTasks_returnsStubbedTasks() {
+        // Arrange
+        let viewModel = TaskListViewModel(service: StubTaskService())
+        
+        // Act
+        viewModel.loadTasks()
+        
+        // Assert
+        XCTAssertEqual(viewModel.tasks.count, 3)
+    }
+    
+    /// Test - Live Demo Stub
+    func test_loadTasks_withCustomStubbedData_returnsThatData() {
+        let customTasks = [TaskItem(title: "Only one task", priority: .high)]
+        let viewModel = TaskListViewModel(service: StubTaskService(stubbedTasks: customTasks))
+        
+        viewModel.loadTasks()
+        
+        XCTAssertEqual(viewModel.tasks.first?.title, "Only one task")
+    }
+    
+    /// Test - Live Mock
+    func test_removeTasks_callsServiceDeleteExactlyOne() {
+        let mockService = MockTaskService(tasksToReturn: [TaskItem(title: "Sample", priority: .medium)])
+        let viewModel = TaskListViewModel(service: mockService)
+        
+        viewModel.loadTasks()
+        viewModel.removeTask(at: 0)
+        
+        XCTAssertEqual(mockService.deleteCallCount, 1)
+    }
 }
