@@ -190,4 +190,77 @@ final class TaskFlowTests: XCTestCase {
         
         XCTAssertEqual(mockService.deleteCallCount, 1)
     }
+    
+    /// Test Mock
+    func test_addTask_withDueDate_schedulesReminderExactlyOnce() {
+        let mockScheduler = MockNotificationScheduler()
+        let viewModel = TaskListViewModel(notificationScheduler: mockScheduler)
+        
+        viewModel.addTask(title: "Buy milk", dueDate: Date().addingTimeInterval(3600))
+        
+        XCTAssertEqual(mockScheduler.scheduleCallCount, 1)
+    }
+    
+    func test_addTask_withoutDueDate_doesNotScheduleReminder() {
+        let mockScheduler = MockNotificationScheduler()
+        let viewModel = TaskListViewModel(notificationScheduler: mockScheduler)
+        
+        viewModel.addTask(title: "Read a book")
+        
+        XCTAssertEqual(mockScheduler.scheduleCallCount, 0)
+    }
+    
+    /// Test Fake - Overdue after the due date
+    func test_isOverdue_whenNowIsAfterDueDate_returnsTrue() {
+        let due = Date(timeIntervalSince1970: 1_000_000)
+        let viewModel = TaskListViewModel(clock: FakeClock(fixedNow: due.addingTimeInterval(60)))
+        
+        viewModel.addTask(title: "Pay rent", dueDate: due)
+        
+        XCTAssertTrue(viewModel.isOverdue(viewModel.tasks[0]))
+    }
+    
+    /// Test Fake - Not overdue before the due date
+    func test_isOverdue_whenNowIsBeforeDueDate_returnsFalse() {
+        let due = Date(timeIntervalSince1970: 1_000_000)
+        let viewModel = TaskListViewModel(clock: FakeClock(fixedNow: due.addingTimeInterval(-60)))
+        
+        viewModel.addTask(title: "Pay rent", dueDate: due)
+        
+        XCTAssertFalse(viewModel.isOverdue(viewModel.tasks[0]))
+    }
+    
+    /// Test Spy - Capturing the argument
+    func test_addTask_withDueDate_passesTaskToScheduler() {
+        let mockScheduler = MockNotificationScheduler()
+        let viewModel = TaskListViewModel(notificationScheduler: mockScheduler)
+        let due = Date().addingTimeInterval(3600)
+        
+        viewModel.addTask(title: "Submit report", dueDate: due)
+        
+        XCTAssertEqual(mockScheduler.lastScheduleTask?.title, "Submit report")
+        XCTAssertEqual(mockScheduler.lastScheduleTask?.dueDate, due)
+    }
+    
+    /// Test Fake - Completed tasks are never overdue
+    func test_isOverdue_forCompletedTask_returnsFalse() {
+        let due = Date(timeIntervalSince1970: 1_000_000)
+        let viewModel = TaskListViewModel(clock: FakeClock(fixedNow: due.addingTimeInterval(60)))
+        viewModel.addTask(title: "Pay rent", dueDate: due)
+        
+        viewModel.toggleCompletion(id: viewModel.tasks[0].id)
+        
+        XCTAssertFalse(viewModel.isOverdue(viewModel.tasks[0]))
+    }
+    
+    /// Test Fake - In-memory store
+    func test_removeTask_deletesTaskFromStore() {
+        let store = FakeTaskStore(tasks: [TaskItem(title: "Task A"), TaskItem(title: "Task B")])
+        let viewModel = TaskListViewModel(service: store)
+        
+        viewModel.loadTasks()
+        viewModel.removeTask(at: 0)
+        
+        XCTAssertEqual(store.fetchTasks().map(\.title), ["Task B"])
+    }
 }

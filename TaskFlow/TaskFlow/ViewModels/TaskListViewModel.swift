@@ -11,14 +11,27 @@ import Combine
 class TaskListViewModel: ObservableObject {
     @Published var tasks: [TaskItem] = []
     private let service: TaskServiceProtocol
+    private let notificationSheduler: NotificationSchedulingProtocol
+    private let clock: ClockProtocol
     
-    init(service: TaskServiceProtocol = TaskService()) {
+    init(
+        service: TaskServiceProtocol = TaskService(),
+        notificationScheduler: NotificationSchedulingProtocol = NotificationScheduler(),
+        clock: ClockProtocol = SystemClock()
+    ) {
         self.service = service
+        self.notificationSheduler = notificationScheduler
+        self.clock = clock
     }
     
     // MARK: Class #3 - Stubs Mocks DI
     func loadTasks() {
         tasks = service.fetchTasks()
+    }
+    
+    /// Overdue check with an injected clock
+    func isOverdue(_ task: TaskItem) -> Bool {
+        task.isOverdue(now: clock.now())
     }
     
     /// Delete task function
@@ -31,10 +44,14 @@ class TaskListViewModel: ObservableObject {
     
     // MARK: Class #1 Functions
     /// Add task function
-    func addTask(title: String, priority: Priority = .medium) {
+    func addTask(title: String, priority: Priority = .medium, dueDate: Date? = nil) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        tasks.append(TaskItem(title: trimmed, priority: priority))
+        let task = TaskItem(title: trimmed, priority: priority, dueDate: dueDate)
+        tasks.append(task)
+        if dueDate != nil {
+            notificationSheduler.scheduleReminder(for: task)
+        }
     }
     
     /// Toggle completion function
